@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aegis - Crime Management System</title>
+  <link rel="stylesheet" href="styles.css">
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+
+  <!-- ================= AUTH CONTAINER ================= -->
+  <div id="auth-container" class="auth-container">
+    <div class="auth-card glass">
+      <div class="auth-logo">
+        <i data-lucide="shield-alert" class="logo-icon"></i>
+        <h1>AEGIS</h1>
+        <p>Crime Management System</p>
+      </div>
+      
+      <!-- Login Form -->
+      <form id="login-form" class="auth-form">
+        <h2>Officer Login</h2>
+        <div class="form-group">
+          <label for="login-username">Username</label>
+          <div class="input-with-icon">
+            <i data-lucide="user"></i>
+            <input type="text" id="login-username" placeholder="Enter username" required value="admin">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="login-password">Password</label>
+          <div class="input-with-icon">
+            <i data-lucide="lock"></i>
+            <input type="password" id="login-password" placeholder="Enter password" required value="admin123">
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Log In</button>
+        <p class="auth-toggle">Need to register a new officer? <a href="#" id="show-register">Register here</a></p>
+      </form>
+
+      <!-- Register Form -->
+      <form id="register-form" class="auth-form hidden">
+        <h2>Register Officer</h2>
+        <div class="form-group">
+          <label for="reg-name">Full Name</label>
+          <div class="input-with-icon">
+            <i data-lucide="user-check"></i>
+            <input type="text" id="reg-name" placeholder="Officer Name" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="reg-username">Username</label>
+          <div class="input-with-icon">
+            <i data-lucide="user"></i>
+            <input type="text" id="reg-username" placeholder="Choose username" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="reg-password">Password</label>
+          <div class="input-with-icon">
+            <i data-lucide="lock"></i>
+            <input type="password" id="reg-password" placeholder="Choose password" required>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Register Officer</button>
+        <p class="auth-toggle">Already registered? <a href="#" id="show-login">Log in here</a></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MAIN APP CONTAINER ================= -->
+  <div id="app-container" class="app-container hidden">
+    
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <i data-lucide="shield-alert" class="sidebar-logo-icon"></i>
+        <span class="logo-text">AEGIS</span>
+      </div>
+      
+      <div class="officer-badge">
+        <div class="badge-avatar">
+          <i data-lucide="user"></i>
+        </div>
+        <div class="badge-details">
+          <span class="officer-name" id="user-display-name">Officer Name</span>
+          <span class="officer-role" id="user-display-role">System Admin</span>
+        </div>
+      </div>
+      
+      <nav class="sidebar-nav">
+        <a href="#" class="nav-item active" data-tab="dashboard">
+          <i data-lucide="layout-dashboard"></i>
+          <span>Dashboard</span>
+        </a>
+        <a href="#" class="nav-item" data-tab="cases">
+          <i data-lucide="folder-kanban"></i>
+          <span>Cases</span>
+        </a>
+        <a href="#" class="nav-item" data-tab="criminals">
+          <i data-lucide="users"></i>
+          <span>Criminals</span>
+        </a>
+        <a href="#" class="nav-item" data-tab="victims">
+          <i data-lucide="user-check"></i>
+          <span>Victims</span>
+        </a>
+        <a href="#" class="nav-item" data-tab="sql-console">
+          <i data-lucide="terminal"></i>
+          <span>SQL Terminal</span>
+        </a>
+        <a href="#" class="nav-item" data-tab="reports">
+          <i data-lucide="file-text"></i>
+          <span>Reports</span>
+        </a>
+      </nav>
+      
+      <div class="sidebar-footer">
+        <button id="logout-btn" class="logout-btn">
+          <i data-lucide="log-out"></i>
+          <span>Log Out</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      
+      <!-- Top Header -->
+      <header class="content-header">
+        <div>
+          <h1 id="tab-title">Dashboard</h1>
+          <p id="tab-subtitle">Department analytical overview and recent activities.</p>
+        </div>
+        <div class="header-right">
+          <div class="live-clock">
+            <i data-lucide="clock"></i>
+            <span id="current-time">12:00:00 PM</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- PANELS CONTENT -->
+      <div class="panel-container">
+        
+        <!-- 1. DASHBOARD PANEL -->
+        <section id="dashboard-panel" class="tab-panel active">
+          <!-- Stats Counters -->
+          <div class="stats-grid">
+            <div class="stat-card glass">
+              <div class="stat-icon bg-cyan">
+                <i data-lucide="folder-archive"></i>
+              </div>
+              <div class="stat-details">
+                <h3 id="stat-total-cases">-</h3>
+                <p>Total Cases</p>
+              </div>
+            </div>
+            
+            <div class="stat-card glass">
+              <div class="stat-icon bg-red">
+                <i data-lucide="alert-circle"></i>
+              </div>
+              <div class="stat-details">
+                <h3 id="stat-active-cases">-</h3>
+                <p>Active Cases</p>
+              </div>
+            </div>
+
+            <div class="stat-card glass">
+              <div class="stat-icon bg-green">
+                <i data-lucide="check-circle2"></i>
+              </div>
+              <div class="stat-details">
+                <h3 id="stat-closed-cases">-</h3>
+                <p>Closed Cases</p>
+              </div>
+            </div>
+
+            <div class="stat-card glass">
+              <div class="stat-icon bg-yellow">
+                <i data-lucide="users-round"></i>
+              </div>
+              <div class="stat-details">
+                <h3 id="stat-criminals">-</h3>
+                <p>Criminals Registered</p>
+              </div>
+            </div>
+
+            <div class="stat-card glass">
+              <div class="stat-icon bg-purple">
+                <i data-lucide="heart-handshake"></i>
+              </div>
+              <div class="stat-details">
+                <h3 id="stat-victims">-</h3>
+                <p>Victim Records</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Charts Section -->
+          <div class="charts-row">
+            <div class="chart-card glass">
+              <h3>Crime Types Distribution</h3>
+              <div class="chart-container">
+                <canvas id="crimeTypesChart"></canvas>
+              </div>
+            </div>
+            <div class="chart-card glass">
+              <h3>Case Resolution Status</h3>
+              <div class="chart-container">
+                <canvas id="caseStatusChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dashboard Double Grid -->
+          <div class="dashboard-split">
+            <!-- Recent Reports -->
+            <div class="split-card glass">
+              <div class="card-header">
+                <h3>Recent Crime Reports</h3>
+                <button class="btn btn-sm btn-secondary" onclick="app.switchTab('cases')">View All</button>
+              </div>
+              <div class="table-container">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Case ID</th>
+                      <th>Crime Type</th>
+                      <th>Date</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="recent-cases-table">
+                    <!-- Loaded dynamically -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Live Audit Logs (Database Triggers) -->
+            <div class="split-card glass">
+              <div class="card-header">
+                <h3>System Audit Trail</h3>
+                <span class="live-pulse-badge"><span class="pulse-dot"></span>Real-Time DBMS Logs</span>
+              </div>
+              <div class="activity-timeline" id="recent-logs-timeline">
+                <!-- Loaded dynamically -->
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. CASES PANEL -->
+        <section id="cases-panel" class="tab-panel">
+          <div class="panel-header-actions">
+            <div class="search-box glass">
+              <i data-lucide="search"></i>
+              <input type="text" id="case-search" placeholder="Search by Case ID, Type, or Criminal Name..." oninput="app.loadCases()">
+            </div>
+            <button class="btn btn-primary" id="btn-new-case">
+              <i data-lucide="plus-circle"></i> Register New Case
+            </button>
+          </div>
+
+          <div class="table-card glass">
+            <div class="table-container">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Case ID</th>
+                    <th>Crime Type</th>
+                    <th>Date Reported</th>
+                    <th>Associated Criminals</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="cases-table-body">
+                  <!-- Loaded dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. CRIMINALS PANEL -->
+        <section id="criminals-panel" class="tab-panel">
+          <div class="panel-header-actions">
+            <div class="search-box glass">
+              <i data-lucide="search"></i>
+              <input type="text" id="criminal-search" placeholder="Search criminals by name or crime..." oninput="app.filterCriminals()">
+            </div>
+            <button class="btn btn-primary" id="btn-new-criminal">
+              <i data-lucide="plus-circle"></i> Add Criminal Record
+            </button>
+          </div>
+
+          <div class="table-card glass">
+            <div class="table-container">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Age</th>
+                    <th>Address</th>
+                    <th>Crime Type</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="criminals-table-body">
+                  <!-- Loaded dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. VICTIMS PANEL -->
+        <section id="victims-panel" class="tab-panel">
+          <div class="panel-header-actions">
+            <div class="search-box glass">
+              <i data-lucide="search"></i>
+              <input type="text" id="victim-search" placeholder="Search victims by name..." oninput="app.filterVictims()">
+            </div>
+            <button class="btn btn-primary" id="btn-new-victim">
+              <i data-lucide="plus-circle"></i> Add Victim Record
+            </button>
+          </div>
+
+          <div class="table-card glass">
+            <div class="table-container">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Victim Name</th>
+                    <th>Age</th>
+                    <th>Contact</th>
+                    <th>Address</th>
+                    <th>Linked Case ID</th>
+                    <th>Case Status</th>
+                  </tr>
+                </thead>
+                <tbody id="victims-table-body">
+                  <!-- Loaded dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. SQL TERMINAL PANEL -->
+        <section id="sql-console-panel" class="tab-panel">
+          <div class="sql-console-layout">
+            
+            <!-- SQL Console Sidebar (Schema info) -->
+            <div class="sql-sidebar glass">
+              <h3>Database Tables</h3>
+              <ul class="table-list">
+                <li>
+                  <div class="table-list-header"><i data-lucide="table"></i> users</div>
+                  <div class="table-list-cols">user_id, username, password_hash, name, role</div>
+                </li>
+                <li>
+                  <div class="table-list-header"><i data-lucide="table"></i> criminals</div>
+                  <div class="table-list-cols">criminal_id, name, age, address, crime_type</div>
+                </li>
+                <li>
+                  <div class="table-list-header"><i data-lucide="table"></i> cases</div>
+                  <div class="table-list-cols">case_id, crime_details, crime_type, date_reported, status</div>
+                </li>
+                <li>
+                  <div class="table-list-header"><i data-lucide="table"></i> case_criminals</div>
+                  <div class="table-list-cols">case_id, criminal_id</div>
+                </li>
+                <li>
+                  <div class="table-list-header"><i data-lucide="table"></i> victims</div>
+                  <div class="table-list-cols">victim_id, case_id, name, age, contact, address</div>
+                </li>
+                <li>
+                  <div class="table-list-header"><i data-lucide="table"></i> case_logs</div>
+                  <div class="table-list-cols">log_id, case_id, note, date_logged</div>
+                </li>
+              </ul>
+              <div class="sql-notes">
+                <i data-lucide="info"></i>
+                <p>Execute standard ANSI SQL queries. You can read, write, update, join tables, or inspect data schema directly.</p>
+              </div>
+            </div>
+
+            <!-- Query Area -->
+            <div class="sql-workspace">
+              <div class="query-box glass">
+                <div class="query-header">
+                  <span>Interactive SQL Console</span>
+                  <div class="quick-queries">
+                    <button class="btn btn-sm btn-secondary" onclick="app.setQuery('SELECT * FROM cases;')">Select Cases</button>
+                    <button class="btn btn-sm btn-secondary" onclick="app.setQuery('SELECT c.case_id, cr.name as criminal_name FROM cases c JOIN case_criminals cc ON c.case_id = cc.case_id JOIN criminals cr ON cc.criminal_id = cr.criminal_id;')">Case-Criminal Join</button>
+                  </div>
+                </div>
+                <textarea id="sql-query-input" placeholder="SELECT * FROM cases LIMIT 5;"></textarea>
+                <div class="query-actions">
+                  <button id="btn-run-query" class="btn btn-primary">
+                    <i data-lucide="play"></i> Execute Query
+                  </button>
+                </div>
+              </div>
+
+              <!-- Output Box -->
+              <div class="query-result-box glass">
+                <h4>Console Output</h4>
+                <div id="sql-result-output" class="sql-output-content">
+                  <span class="placeholder-text">Enter query and click Execute. Output will render here.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. REPORTS PANEL -->
+        <section id="reports-panel" class="tab-panel">
+          <div class="reports-grid">
+            <div class="report-option-card glass">
+              <i data-lucide="file-spreadsheet"></i>
+              <h3>Department Crime Log</h3>
+              <p>Generates a complete list of all cases registered in the system with their types, dates, statuses, and associated criminals.</p>
+              <button class="btn btn-primary" onclick="app.generateReport('all-cases')">
+                <i data-lucide="printer"></i> Print Case Dossier
+              </button>
+            </div>
+            
+            <div class="report-option-card glass">
+              <i data-lucide="shield-alert"></i>
+              <h3>Active Criminal Registry</h3>
+              <p>Generates a list of all active criminals recorded in the database, including age, address, and primary crime profiles.</p>
+              <button class="btn btn-primary" onclick="app.generateReport('criminals')">
+                <i data-lucide="printer"></i> Print Criminal Register
+              </button>
+            </div>
+
+            <div class="report-option-card glass">
+              <i data-lucide="users"></i>
+              <h3>Victim Registry Report</h3>
+              <p>Generates a report of victim records collected in the database along with links to active investigations.</p>
+              <button class="btn btn-primary" onclick="app.generateReport('victims')">
+                <i data-lucide="printer"></i> Print Victim Register
+              </button>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ================= MODALS ================= -->
+
+  <!-- Case Modal (Create) -->
+  <div id="modal-case" class="modal-overlay hidden">
+    <div class="modal-card glass">
+      <div class="modal-header">
+        <h3 id="case-modal-title">Register New Crime Case</h3>
+        <button class="btn-close-modal" onclick="app.closeModal('modal-case')">&times;</button>
+      </div>
+      <form id="case-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="case-crime-type">Crime Category</label>
+            <select id="case-crime-type" required>
+              <option value="Armed Robbery">Armed Robbery</option>
+              <option value="Grand Theft">Grand Theft</option>
+              <option value="Cyber Fraud">Cyber Fraud</option>
+              <option value="Forgery">Forgery</option>
+              <option value="Homicide">Homicide</option>
+              <option value="Assault">Assault</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="case-status">Initial Status</label>
+            <select id="case-status">
+              <option value="Active">Active</option>
+              <option value="Closed">Closed</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="case-details">Crime Details / Description</label>
+          <textarea id="case-details" rows="3" placeholder="Enter detailed description of the incident..." required></textarea>
+        </div>
+
+        <div class="modal-divider">Linked Suspects / Criminals</div>
+        <div class="form-group">
+          <label>Select Associated Criminals (Optional)</label>
+          <div class="checkbox-list-container" id="case-criminal-select-list">
+            <!-- Loaded dynamically -->
+          </div>
+        </div>
+
+        <div class="modal-divider">Victim Details (Optional)</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="case-victim-name">Victim Name</label>
+            <input type="text" id="case-victim-name" placeholder="John Doe">
+          </div>
+          <div class="form-group">
+            <label for="case-victim-age">Victim Age</label>
+            <input type="number" id="case-victim-age" placeholder="e.g. 35">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="case-victim-contact">Victim Contact</label>
+            <input type="text" id="case-victim-contact" placeholder="e.g. 555-0100">
+          </div>
+          <div class="form-group">
+            <label for="case-victim-address">Victim Address</label>
+            <input type="text" id="case-victim-address" placeholder="123 Main St">
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="app.closeModal('modal-case')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Register Case</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Case Detail Modal (Rich View) -->
+  <div id="modal-case-detail" class="modal-overlay hidden">
+    <div class="modal-card glass modal-large">
+      <div class="modal-header">
+        <div class="case-detail-header-info">
+          <span class="badge" id="detail-case-badge">CASE-ID</span>
+          <h3 id="detail-case-title">Armed Robbery Case</h3>
+        </div>
+        <button class="btn-close-modal" onclick="app.closeModal('modal-case-detail')">&times;</button>
+      </div>
+      
+      <div class="case-detail-layout">
+        <!-- Left: Incident particulars -->
+        <div class="case-detail-main">
+          <div class="case-desc-section">
+            <h4>Crime Details</h4>
+            <p id="detail-case-description" class="details-paragraph">Case description goes here...</p>
+            <div class="case-meta-list">
+              <div><span class="meta-label">Category:</span> <span id="detail-case-type">-</span></div>
+              <div><span class="meta-label">Date Reported:</span> <span id="detail-case-date">-</span></div>
+              <div><span class="meta-label">Status:</span> <span id="detail-case-status" class="status-indicator">-</span></div>
+            </div>
+          </div>
+
+          <div class="case-sub-section">
+            <div class="section-header-inline">
+              <h4>Associated Criminals</h4>
+              <button class="btn btn-xs btn-primary" id="btn-link-criminal-modal">Link Criminal</button>
+            </div>
+            <div class="criminal-chips-list" id="detail-case-criminals">
+              <!-- Loaded dynamically -->
+            </div>
+          </div>
+
+          <div class="case-sub-section">
+            <div class="section-header-inline">
+              <h4>Victims</h4>
+              <button class="btn btn-xs btn-primary" id="btn-add-case-victim-modal">Add Victim</button>
+            </div>
+            <div class="table-container-mini">
+              <table class="mini-table">
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Age</th>
+                    <th>Contact</th>
+                    <th>Address</th>
+                  </tr>
+                </thead>
+                <tbody id="detail-case-victims">
+                  <!-- Loaded dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Action logs & timeline -->
+        <div class="case-detail-sidebar">
+          <h4>Case Timeline / Action Logs</h4>
+          <div class="timeline-container-mini" id="detail-case-logs">
+            <!-- Loaded dynamically -->
+          </div>
+          
+          <form id="add-log-form" class="mini-form">
+            <div class="input-group-mini">
+              <input type="text" id="new-log-note" placeholder="Add investigator note..." required>
+              <button type="submit" class="btn btn-sm btn-primary">Add Note</button>
+            </div>
+          </form>
+
+          <div class="detail-case-actions">
+            <h4>Case Status Management</h4>
+            <div class="status-action-btns">
+              <button id="btn-toggle-case-status" class="btn btn-block btn-secondary">Toggle Case Status</button>
+              <button id="btn-print-case-report" class="btn btn-block btn-primary">
+                <i data-lucide="printer"></i> Print Case Report
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Criminal Modal (Create / Edit) -->
+  <div id="modal-criminal" class="modal-overlay hidden">
+    <div class="modal-card glass">
+      <div class="modal-header">
+        <h3 id="criminal-modal-title font-bold">Add Criminal Record</h3>
+        <button class="btn-close-modal" onclick="app.closeModal('modal-criminal')">&times;</button>
+      </div>
+      <form id="criminal-form">
+        <input type="hidden" id="criminal-id-field">
+        <div class="form-group">
+          <label for="criminal-name">Full Name</label>
+          <input type="text" id="criminal-name" placeholder="Johnathan Doe" required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="criminal-age">Age</label>
+            <input type="number" id="criminal-age" placeholder="e.g. 32" required>
+          </div>
+          <div class="form-group">
+            <label for="criminal-type">Primary Crime Type</label>
+            <select id="criminal-type" required>
+              <option value="Armed Robbery">Armed Robbery</option>
+              <option value="Grand Theft">Grand Theft</option>
+              <option value="Cyber Fraud">Cyber Fraud</option>
+              <option value="Forgery">Forgery</option>
+              <option value="Homicide">Homicide</option>
+              <option value="Assault">Assault</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="criminal-address">Known Address</label>
+          <input type="text" id="criminal-address" placeholder="Apartment No, Street, City" required>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="app.closeModal('modal-criminal')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btn-save-criminal">Save Record</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Victim Modal (Create Standalone) -->
+  <div id="modal-victim" class="modal-overlay hidden">
+    <div class="modal-card glass">
+      <div class="modal-header">
+        <h3>Add Victim Record</h3>
+        <button class="btn-close-modal" onclick="app.closeModal('modal-victim')">&times;</button>
+      </div>
+      <form id="victim-form">
+        <div class="form-group">
+          <label for="victim-case-id">Link to Case</label>
+          <select id="victim-case-id" required>
+            <!-- Loaded dynamically -->
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="victim-name">Full Name</label>
+          <input type="text" id="victim-name" placeholder="Sarah Connor" required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="victim-age">Age</label>
+            <input type="number" id="victim-age" placeholder="e.g. 29">
+          </div>
+          <div class="form-group">
+            <label for="victim-contact">Contact Number</label>
+            <input type="text" id="victim-contact" placeholder="e.g. 555-123-4567" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="victim-address">Address</label>
+          <input type="text" id="victim-address" placeholder="Residential address">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="app.closeModal('modal-victim')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Add Record</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Link Criminal to Case Modal -->
+  <div id="modal-link-criminal" class="modal-overlay hidden">
+    <div class="modal-card glass">
+      <div class="modal-header">
+        <h3>Link Criminal to Case</h3>
+        <button class="btn-close-modal" onclick="app.closeModal('modal-link-criminal')">&times;</button>
+      </div>
+      <form id="link-criminal-form">
+        <div class="form-group">
+          <label for="link-criminal-select">Select Criminal Record</label>
+          <select id="link-criminal-select" required>
+            <!-- Loaded dynamically -->
+          </select>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="app.closeModal('modal-link-criminal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Link Criminal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Print Layout Overlay (Only active during print) -->
+  <div id="print-layout" class="print-only">
+    <div class="print-header">
+      <div class="print-badge-logo">
+        <h2>AEGIS CRIME INVESTIGATION DEPARTMENT</h2>
+        <p>OFFICIAL SYSTEM CASE RECORD REPORT</p>
+      </div>
+      <div class="print-date" id="print-date-display">Date: 2026-05-27</div>
+    </div>
+    <div id="print-content">
+      <!-- Injected during print generation -->
+    </div>
+    <div class="print-footer">
+      <div class="signature-line">
+        <div class="sig-space"></div>
+        <p>Authorized Signature</p>
+        <p>Aegis Bureau Chief</p>
+      </div>
+      <div class="signature-line">
+        <div class="sig-space"></div>
+        <p>Reporting Investigator</p>
+        <p>Badge Verification Seal</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Client-Side App Logic -->
+  <script src="app.js"></script>
+</body>
+</html>
