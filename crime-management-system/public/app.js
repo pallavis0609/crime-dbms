@@ -10,6 +10,7 @@ class AegisApp {
     this.criminalsList = [];
     this.victimsList = [];
     this.casesList = [];
+    this.usersList = [];
     
     // Chart references for cleanup
     this.charts = {
@@ -194,6 +195,11 @@ class AegisApp {
       case 'reports':
         titleEl.textContent = 'Department Report Generator';
         subtitleEl.textContent = 'Compile and generate print-ready PDF briefs and dossiers.';
+        break;
+      case 'users':
+        titleEl.textContent = 'User & Officer Management';
+        subtitleEl.textContent = 'Manage system access levels and register new officer credentials.';
+        this.loadUsers();
         break;
     }
     
@@ -512,31 +518,42 @@ class AegisApp {
   // ---------------- CASE ACTIONS (CREATE, VIEW DETAILS, LOGS, UPDATE) ----------------
 
   async openNewCaseModal() {
-    // Populate criminals checkbox list
+    await this.populateCaseCriminalList();
+    this.openModal('modal-case');
+  }
+
+  async populateCaseCriminalList(selectedId = null) {
     try {
       const response = await fetch(`${this.apiUrl}/api/criminals`, {
         headers: { 'Authorization': `Bearer ${this.token}` }
       });
       if (!response.ok) return;
       const criminals = await response.json();
-      
+      this.criminalsList = criminals;
+
       const container = document.getElementById('case-criminal-select-list');
+      
+      // Preserve currently checked IDs if we are just refreshing
+      const checkedIds = Array.from(document.querySelectorAll('input[name="case-criminals"]:checked'))
+                              .map(cb => Number(cb.value));
+      if (selectedId) checkedIds.push(selectedId);
+
       container.innerHTML = '';
       
       if (criminals.length === 0) {
         container.innerHTML = `<span class="placeholder-text">Register criminals first in the Criminals tab.</span>`;
       } else {
         criminals.forEach(c => {
+          const isChecked = checkedIds.includes(c.criminal_id);
           const item = document.createElement('label');
           item.className = 'checkbox-item';
           item.innerHTML = `
-            <input type="checkbox" name="case-criminals" value="${c.criminal_id}">
+            <input type="checkbox" name="case-criminals" value="${c.criminal_id}" ${isChecked ? 'checked' : ''}>
             <span>${c.name} (${c.crime_type})</span>
           `;
           container.appendChild(item);
         });
       }
-      this.openModal('modal-case');
     } catch (err) {
       console.error(err);
     }
@@ -799,7 +816,8 @@ class AegisApp {
 
   // ---------------- CRIMINAL MODULE (CRUD) ----------------
   
-  openAddCriminalModal() {
+  openAddCriminalModal(isQuickAdd = false) {
+    this.isQuickAdd = isQuickAdd;
     document.getElementById('criminal-modal-title').textContent = 'Add Criminal Record';
     document.getElementById('criminal-id-field').value = '';
     document.getElementById('criminal-form').reset();
@@ -839,9 +857,16 @@ class AegisApp {
       });
       
       if (response.ok) {
+        const data = await response.json();
         alert(id ? 'Criminal profile updated' : 'Criminal profile created');
         this.closeModal('modal-criminal');
         this.loadCriminals();
+
+        // If this was a quick add from the case modal, refresh that list
+        if (this.isQuickAdd) {
+          this.populateCaseCriminalList(data.criminal_id);
+          this.isQuickAdd = false;
+        }
       } else {
         const data = await response.json();
         alert(data.error || 'Failed to save record');
@@ -1306,6 +1331,117 @@ class AegisApp {
 
     // SQL Console Events
     document.getElementById('btn-run-query').addEventListener('click', () => this.handleRunQuery());
+
+    // User Management Events
+    document.getElementById('btn-new-user').addEventListener('click', () => this.openAddUserModal());
+    document.getElementById('user-form').addEventListener('submit', (e) => this.handleSaveUser(e));
+  }
+
+  // ---------------- USER MODULE (ADMIN) ----------------
+
+  async loadUsers() {
+    try {
+      const response = await fetch(`${this.apiUrl}/api/users`, {
+        headers: { 'Authorization': `Bearer ${this.token}` }
+      });
+      if (!response.ok) return;
+      const users = await response.json();
+      this.usersList = users;
+      this.renderUsersTable(users);
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  renderUsersTable(users) {
+    const tbody = document.getElementById('users-table-body');
+    tbody.innerHTML = '';
+
+    if (users.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="5" class="placeholder-text" style="text-align: center; padding: 30px;">No user accounts found.</td></tr>`;
+    } else {
+      users.forEach(u => {
+        const row = document.createElement('tr');
+        const isSelf = this.user && u.user_id === this.user.user_id;
+
+        row.innerHTML = `
+          <td><strong>#${u.user_id}</strong></td>
+          <td>${u.username}</td>
+          <td>${u.name}</td>
+          <td><span class="badge bg-cyan">${u.role.toUpperCase()}</span></td>
+          <td class="actions-cell">
+            ${isSelf ? '<span class="placeholder-text" style="font-size: 11px;">Current Session</span>' : `
+              <button class="btn-icon delete-icon" title="Remove User" onclick="app.deleteUser(${u.user_id})">
+                <i data-lucide="user-x"></i>
+              </button>
+            `}
+          </td>
+        `;
+        tbody.appendChild(row);
+      });
+    }
+    lucide.createIcons();
+  }
+
+  filterUsers() {
+    const query = document.getElementById('user-search').value.toLowerCase();
+    const filtered = this.usersList.filter(u => 
+      u.username.toLowerCase().includes(query) || 
+      u.name.toLowerCase().includes(query)
+    );
+    this.renderUsersTable(filtered);
+  }
+
+  openAddUserModal() {
+    document.getElementById('user-form').reset();
+    this.openModal('modal-user');
+  }
+
+  async handleSaveUser(e) {
+    e.preventDefault();
+    const username = document.getElementById('user-username').value;
+    const password = document.getElementById('user-password').value;
+
+    try {
+      const response = await fetch(`${this.apiUrl}/api/auth/register`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${this.token}`
+        },
+        body: JSON.stringify({ username, password })
+      });
+
+      if (response.ok) {
+        alert('Officer account created successfully');
+        this.closeModal('modal-user');
+        this.loadUsers();
+      } else {
+        const data = await response.json();
+        alert(data.error || 'Failed to create account');
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  async deleteUser(id) {
+    if (!confirm('Are you sure you want to remove this officer account? They will lose all access to the system.')) return;
+
+    try {
+      const response = await fetch(`${this.apiUrl}/api/users/${id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${this.token}` }
+      });
+      if (response.ok) {
+        alert('Officer account removed');
+        this.loadUsers();
+      } else {
+        alert('Error removing account');
+      }
+    } catch (err) {
+      console.error(err);
+    }
   }
 }
 

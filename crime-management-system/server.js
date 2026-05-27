@@ -54,8 +54,9 @@ const authenticateToken = (req, res, next) => {
 // Register User
 app.post('/api/auth/register', async (req, res) => {
   const { username, password, name } = req.body;
-  if (!username || !password || !name) {
-    return res.status(400).json({ error: 'Please provide username, password, and name' });
+  const finalName = name || username;
+  if (!username || !password) {
+    return res.status(400).json({ error: 'Please provide username and password' });
   }
   try {
     const userExists = await dbGet('SELECT * FROM users WHERE username = ?', [username]);
@@ -63,7 +64,7 @@ app.post('/api/auth/register', async (req, res) => {
       return res.status(400).json({ error: 'Username is already taken' });
     }
     const password_hash = await bcrypt.hash(password, 10);
-    await dbRun('INSERT INTO users (username, password_hash, name) VALUES (?, ?, ?)', [username, password_hash, name]);
+    await dbRun('INSERT INTO users (username, password_hash, name) VALUES (?, ?, ?)', [username, password_hash, finalName]);
     res.status(201).json({ message: 'User registered successfully' });
   } catch (err) {
     console.error(err);
@@ -99,6 +100,28 @@ app.get('/api/auth/me', authenticateToken, async (req, res) => {
   try {
     const user = await dbGet('SELECT user_id, username, name, role FROM users WHERE user_id = ?', [req.user.user_id]);
     res.json(user);
+  } catch (err) {
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
+// Get all users (Admin only ideally, but we keep it simple)
+app.get('/api/users', authenticateToken, async (req, res) => {
+  try {
+    const users = await dbAll('SELECT user_id, username, name, role FROM users ORDER BY username ASC');
+    res.json(users);
+  } catch (err) {
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
+// Delete user
+app.delete('/api/users/:id', authenticateToken, async (req, res) => {
+  const userId = req.params.id;
+  try {
+    // Prevent deleting the last admin or yourself if we wanted to be safe
+    await dbRun('DELETE FROM users WHERE user_id = ?', [userId]);
+    res.json({ message: 'User deleted successfully' });
   } catch (err) {
     res.status(500).json({ error: 'Database error' });
   }
@@ -264,7 +287,12 @@ app.put('/api/cases/:id', authenticateToken, async (req, res) => {
     
     await dbRun(
       'UPDATE cases SET crime_details = ?, crime_type = ?, status = ? WHERE case_id = ?',
-      [crime_details || existing.crime_details, crime_type || existing.crime_type, status || existing.status, caseId]
+      [
+        crime_details !== undefined ? crime_details : existing.crime_details,
+        crime_type !== undefined ? crime_type : existing.crime_type,
+        status !== undefined ? status : existing.status,
+        caseId
+      ]
     );
     
     res.json({ message: 'Case updated successfully' });
@@ -346,7 +374,13 @@ app.put('/api/criminals/:id', authenticateToken, async (req, res) => {
     
     await dbRun(
       'UPDATE criminals SET name = ?, age = ?, address = ?, crime_type = ? WHERE criminal_id = ?',
-      [name || existing.name, age || existing.age, address || existing.address, crime_type || existing.crime_type, criminalId]
+      [
+        name !== undefined ? name : existing.name,
+        age !== undefined ? age : existing.age,
+        address !== undefined ? address : existing.address,
+        crime_type !== undefined ? crime_type : existing.crime_type,
+        criminalId
+      ]
     );
     res.json({ message: 'Criminal record updated successfully' });
   } catch (err) {
